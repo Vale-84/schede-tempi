@@ -247,7 +247,7 @@ function BloccoCalcolatore({ tipo, colore, onTotaleChange }) {
   const [catalizzatore, setCatalizzatore] = useState('');
   const [percDiluente, setPercDiluente] = useState(30);
   const [percCat, setPercCat] = useState(50);
-  const [tariffaOra, setTariffaOra] = useState('');
+  const [tariffaOra, setTariffaOra] = useState('45');
   const [imballo, setImballo] = useState('');
   const [riparazione, setRiparazione] = useState('');
 
@@ -267,15 +267,19 @@ function BloccoCalcolatore({ tipo, colore, onTotaleChange }) {
   const pD = getProdotto(diluente);
   const pC = getProdotto(catalizzatore);
 
+  const [percVernice, setPercVernice] = useState(0); // 0 = nessuna, 6 = laccato, 2 = trasparente
+
   const costoV = pV ? kgV * pV.prezzo : 0;
   const costoD = pD ? kgD * pD.prezzo : 0;
   const costoC = pC ? kgC * pC.prezzo : 0;
   const costoMiscela = costoV + costoD + costoC;
+  const extraVernice = costoMiscela * (percVernice / 100);
+  const costoMiscelaConExtra = costoMiscela + extraVernice;
   const persone = parseFloat(riga?.persone) || 1;
   const costoPersonale = (parseFloat(tariffaOra) || 0) * ore * persone;
   const costoImballo = parseFloat(imballo) || 0;
   const costoRiparazione = parseFloat(riparazione) || 0;
-  const totale = costoMiscela + costoPersonale + costoImballo + costoRiparazione;
+  const totale = costoMiscelaConExtra + costoPersonale + costoImballo + costoRiparazione;
   const totalePezzo = pz > 0 ? totale / pz : 0;
 
   useEffect(() => { onTotaleChange(totale, totalePezzo, pz); }, [totale, totalePezzo, pz]);
@@ -316,7 +320,21 @@ function BloccoCalcolatore({ tipo, colore, onTotaleChange }) {
       <input type="range" min={0} max={100} value={percCat} onChange={e => setPercCat(Number(e.target.value))} style={{ width: '100%', marginBottom: 8 }} />
 
       <label style={lbl}>Tariffa €/ora (ore calcolate: {ore.toFixed(2)}h)</label>
-      <input type="number" step="0.5" value={tariffaOra} onChange={e => setTariffaOra(e.target.value)} style={{ ...inp, width: 120 }} placeholder="15.00" />
+      <input type="number" step="0.5" value={tariffaOra} onChange={e => setTariffaOra(e.target.value)} style={{ ...inp, width: 120 }} placeholder="45.00" />
+
+      {/* BOTTONI % VERNICE */}
+      <label style={lbl}>% aggiuntiva sulla miscela vernice</label>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+        <button onClick={() => setPercVernice(0)} style={{ background: percVernice === 0 ? '#555' : '#222', border: '1px solid #555', color: '#fff', padding: '6px 12px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>
+          Nessuna
+        </button>
+        <button onClick={() => setPercVernice(6)} style={{ background: percVernice === 6 ? '#e67e22' : '#222', border: '1px solid #e67e22', color: '#fff', padding: '6px 12px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>
+          +6% Laccato
+        </button>
+        <button onClick={() => setPercVernice(2)} style={{ background: percVernice === 2 ? '#3498db' : '#222', border: '1px solid #3498db', color: '#fff', padding: '6px 12px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>
+          +2% Trasparente
+        </button>
+      </div>
 
       <label style={lbl}>Imballo (€)</label>
       <input type="number" step="0.1" value={imballo} onChange={e => setImballo(e.target.value)} style={{ ...inp, width: 120 }} placeholder="0.00" />
@@ -329,6 +347,7 @@ function BloccoCalcolatore({ tipo, colore, onTotaleChange }) {
         <div style={riga2}><span>Vernice ({kgV.toFixed(2)} kg × {pV ? pV.prezzo.toFixed(2) : '?'}€)</span><span>{fmt(costoV)}</span></div>
         <div style={riga2}><span>Diluente ({kgD.toFixed(2)} kg × {pD ? pD.prezzo.toFixed(2) : '?'}€)</span><span>{fmt(costoD)}</span></div>
         <div style={riga2}><span>Catalizzatore ({kgC.toFixed(2)} kg × {pC ? pC.prezzo.toFixed(2) : '?'}€)</span><span>{fmt(costoC)}</span></div>
+        {percVernice > 0 && <div style={{ ...riga2, color: '#f39c12' }}><span>+ {percVernice}% {percVernice === 6 ? 'laccato' : 'trasparente'}</span><span>{fmt(extraVernice)}</span></div>}
         <div style={riga2}><span>Personale ({ore.toFixed(2)}h × {persone} pers. × {tariffaOra || 0}€)</span><span>{fmt(costoPersonale)}</span></div>
         <div style={riga2}><span>Imballo</span><span>{fmt(costoImballo)}</span></div>
         <div style={riga2}><span>Riparazione</span><span>{fmt(costoRiparazione)}</span></div>
@@ -353,10 +372,13 @@ function Calcolatore() {
   const [totOpaco, setTotOpaco] = useState(0);
   const [ppOpaco, setPpOpaco] = useState(0);
   const [pzOpaco, setPzOpaco] = useState(1);
+  const [margine, setMargine] = useState(false);
 
   const totaleGenerale = totFondo + totOpaco;
+  const extraMargine = margine ? totaleGenerale * 0.20 : 0;
+  const totaleFinal = totaleGenerale + extraMargine;
   const pzTotali = Math.max(pzFondo, pzOpaco);
-  const costoPerPezzoFinale = pzTotali > 0 ? totaleGenerale / pzTotali : 0;
+  const costoPerPezzoFinale = pzTotali > 0 ? totaleFinal / pzTotali : 0;
 
   return (
     <div>
@@ -379,6 +401,18 @@ function Calcolatore() {
         <div style={{ ...riga2, borderTop: '2px solid #f39c12', paddingTop: 10, marginTop: 8, fontWeight: 800, fontSize: 18, color: '#f39c12' }}>
           <span>TOTALE</span><span>{fmt(totaleGenerale)}</span>
         </div>
+
+        {/* BOTTONE +20% MARGINE */}
+        <div style={{ margin: '12px 0 8px' }}>
+          <button onClick={() => setMargine(!margine)} style={{
+            background: margine ? '#2ecc71' : '#222', border: '1px solid #2ecc71',
+            color: '#fff', padding: '8px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: 14
+          }}>
+            {margine ? '✅ +20% Margine attivo' : '➕ +20% Margine'}
+          </button>
+        </div>
+        {margine && <div style={{ ...riga2, color: '#2ecc71' }}><span>Margine 20%</span><span>{fmt(extraMargine)}</span></div>}
+
         <div style={{ ...riga2, fontWeight: 800, fontSize: 16, color: '#2ecc71', marginTop: 6 }}>
           <span>💰 COSTO PER PEZZO</span><span>{fmt(costoPerPezzoFinale)}</span>
         </div>
