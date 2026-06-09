@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/schede-tempi/static/css/main.cfdf379a.css",
+    "main.js": "/schede-tempi/static/js/main.2f14a87b.js",
+    "index.html": "/schede-tempi/index.html",
+    "main.cfdf379a.css.map": "/schede-tempi/static/css/main.cfdf379a.css.map",
+    "main.2f14a87b.js.map": "/schede-tempi/static/js/main.2f14a87b.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.cfdf379a.css",
+    "static/js/main.2f14a87b.js"
+  ]
+}
